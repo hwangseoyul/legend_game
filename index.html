@@ -47,7 +47,7 @@ button:active{transform:scale(.96)}
 <h2>마을</h2>
 <div id="lg" class="fl"><input id="lid" placeholder="아이디"><input id="lpw" type="password" placeholder="비밀번호 (처음이면 새로 정해요)" maxlength="12"><button class="pri" onclick="doLogin()">로그인</button></div>
 <div id="li" class="hide fl" style="justify-content:space-between;align-items:center"><span id="lw"></span><button onclick="doLogout()">로그아웃</button></div>
-<div class="sub" id="lm"></div>
+<div class="sub" id="lm" style="font-weight:600;color:var(--gold)"></div>
 <div id="vmap"><div class="vg" id="vg"></div>
 <div class="vi" id="vi"></div>
 <div class="dp"><span></span><button onclick="mv(0,-1)">▲</button><span></span><button onclick="mv(-1,0)">◀</button><button onclick="mv(0,1)">▼</button><button onclick="mv(1,0)">▶</button></div></div>
@@ -95,8 +95,6 @@ function render(){
   });
   app.appendChild(c);
   if(!isOwner)return;
-
-  
 
   var sh=el("div",null,"card");sh.appendChild(el("h2","골드 상점"));
   var cs=students.filter(function(x){return x.id===pick})[0];sh.appendChild(el("div",cs?"선택한 학생: "+cs.name+" (🪙"+(cs.gold||0)+")":"위 랭킹에서 학생을 눌러 선택하세요","sub"));
@@ -154,12 +152,13 @@ function showLogin(){
 }
 function restoreLogin(){try{loginId=localStorage.getItem("lid")||null}catch(e){}showLogin()}
 var pend=null;
-async function hashPw(pw,salt){
-  var t="jobrpg:"+pw+":"+salt;
-  try{var d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return Array.prototype.map.call(new Uint8Array(d),function(x){return("0"+x.toString(16)).slice(-2)}).join("")}
-  catch(e){var h=5381;for(var i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return"f"+h}
-}
+function h53(str,seed){var h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(var i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)}
+function hashPw(pw,salt){var t="jobrpg:"+pw+":"+salt;return"p"+h53(t,1).toString(16)+h53(t,2).toString(16)}
 async function doLogin(){
+  try{await doLogin2()}catch(e){alert2b("오류가 났어요: "+(e&&e.message?e.message:e))}
+}
+async function doLogin2(){
+  if(!db||!gotS){alert2b("학생 목록을 불러오는 중이에요. 잠깐 뒤에 다시 눌러 주세요.");return}
   var id=$("lid").value.trim(),pw=$("lpw").value;
   var s=students.filter(function(x){return x.name.split("(")[0]===id})[0];
   if(!s){alert2b("없는 아이디예요.");return}
