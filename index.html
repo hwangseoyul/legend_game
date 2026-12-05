@@ -45,7 +45,7 @@ button:active{transform:scale(.96)}
 <div class="top"><button id="vbtn" class="pri" onclick="toggleVillage()">🏘 마을 들어가기</button></div>
 <div id="village" class="card hide">
 <h2>마을</h2>
-<div id="lg" class="fl"><input id="lid" placeholder="아이디"><input id="lpw" type="password" placeholder="비밀번호 (처음이면 새로 정해요)" maxlength="12"><button class="pri" onclick="doLogin()">로그인</button></div>
+<div id="lg" class="fl"><input id="lid" placeholder="아이디" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"><input id="lpw" type="password" placeholder="비밀번호 (처음이면 새로 정해요)" maxlength="12"><button class="pri" onclick="doLogin()">로그인</button></div>
 <div id="li" class="hide fl" style="justify-content:space-between;align-items:center"><span id="lw"></span><button onclick="doLogout()">로그아웃</button></div>
 <div class="sub" id="lm" style="font-weight:600;color:var(--gold)"></div>
 <div id="vmap"><div class="vg" id="vg"></div>
@@ -60,6 +60,39 @@ button:active{transform:scale(.96)}
 </div>
 <div id="app"><div class="msg">불러오는 중…</div></div>
 
+<script>
+/* GitHub Pages용: 서버 없이 이 브라우저(localStorage)에 저장합니다. */
+window.TEACHER_ID="seoyul9865";
+(function(){
+  var KEY="jobrpg_db_v1",D=null;
+  try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(!D||!D.students)D={students:{
+    s_seoyul9865:{name:"seoyul9865",job:"",pts:0,gold:0,wk:"",pwh:"p1bd5014f63276419ac59c9ff67b1"},
+    s_gajami:{name:"가자미(이담누나)",job:"사장",pts:0,gold:0,wk:""},
+    s_dolgorae:{name:"돌고래(휘윤)",job:"의사",pts:0,gold:0,wk:""},
+    s_wonsung:{name:"원숭이(서하)",job:"소방관",pts:0,gold:0,wk:""},
+    s_omija:{name:"오미자(우빈)",job:"암살자",pts:0,gold:0,wk:""}},meta:{}};
+  var subs=[];
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+  function notify(){subs.slice().forEach(function(f){f()})}
+  function sp(p){var a=p.split("/");return{c:a[0],i:a[1]}}
+  window.claude={use:async function(n){
+    if(n==="user")return{isOwner:async function(){return false}};
+    return{
+      collection:function(c){return{onSnapshot:function(f){
+        var fire=function(){f({docs:Object.keys(D[c]||{}).map(function(k){return{id:k,data:function(){return D[c][k]}}})})};
+        subs.push(fire);fire();
+      }}},
+      doc:function(p){var q=sp(p);return{
+        onSnapshot:function(f){var fire=function(){f({data:function(){return(D[q.c]||{})[q.i]}})};subs.push(fire);fire()},
+        update:function(d){D[q.c]=D[q.c]||{};D[q.c][q.i]=Object.assign({},D[q.c][q.i],d);save();notify();return Promise.resolve()},
+        set:function(d){D[q.c]=D[q.c]||{};D[q.c][q.i]=d;save();notify();return Promise.resolve()},
+        delete:function(){if(D[q.c])delete D[q.c][q.i];save();notify();return Promise.resolve()}
+      }}
+    };
+  }};
+})();
+</script>
 <script>
 var PRIZE=[30,20,10],PART=3,STEP=2;
 var db=null,isOwner=false,students=[],cfg={shop:[]},gotS=false,gotC=false,settling=false,pick=null;
@@ -96,6 +129,13 @@ function render(){
   app.appendChild(c);
   if(!isOwner)return;
 
+  if(window.TEACHER_ID){
+    var ac=el("div",null,"card");ac.appendChild(el("h2","학생 추가"));
+    var af=el("div",null,"fl");var ni=el("input");ni.placeholder="이름(아이디)";ni.setAttribute("autocapitalize","off");
+    var ji=el("select");["직업 없음","의사","소방관","회사원","사장"].forEach(function(j,ix){var o=el("option",j);o.value=ix?j:"";ji.appendChild(o)});
+    var ab=el("button","추가","pri");ab.onclick=function(){var n=ni.value.trim();if(!n)return;db.doc("students/s"+Date.now()).set({name:n,job:ji.value,pts:0,gold:0,wk:cur()})};
+    af.appendChild(ni);af.appendChild(ji);af.appendChild(ab);ac.appendChild(af);app.appendChild(ac);
+  }
   var sh=el("div",null,"card");sh.appendChild(el("h2","골드 상점"));
   var cs=students.filter(function(x){return x.id===pick})[0];sh.appendChild(el("div",cs?"선택한 학생: "+cs.name+" (🪙"+(cs.gold||0)+")":"위 랭킹에서 학생을 눌러 선택하세요","sub"));
   var fl=el("div",null,"fl");
@@ -150,7 +190,9 @@ function showLogin(){
   $("lw").textContent=loginId?"로그인: "+loginId+(s&&s.job?" · "+s.job:""):"";
   if(!site)$("vmap").classList.toggle("hide",!loginId);
 }
-function restoreLogin(){try{loginId=localStorage.getItem("lid")||null}catch(e){}showLogin()}
+function restoreLogin(){try{loginId=localStorage.getItem("lid")||null}catch(e){}
+  if(window.TEACHER_ID&&isOwner!==(loginId===TEACHER_ID)){isOwner=(loginId===TEACHER_ID);render();if(isOwner)settle()}
+  showLogin()}
 var pend=null;
 function h53(str,seed){var h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(var i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)}
 function hashPw(pw,salt){var t="jobrpg:"+pw+":"+salt;return"p"+h53(t,1).toString(16)+h53(t,2).toString(16)}
@@ -159,19 +201,22 @@ async function doLogin(){
 }
 async function doLogin2(){
   if(!db||!gotS){alert2b("학생 목록을 불러오는 중이에요. 잠깐 뒤에 다시 눌러 주세요.");return}
-  var id=$("lid").value.trim(),pw=$("lpw").value;
-  var s=students.filter(function(x){return x.name.split("(")[0]===id})[0];
-  if(!s){alert2b("없는 아이디예요.");return}
+  var id=$("lid").value.normalize("NFC").replace(/\s/g,""),pw=$("lpw").value;
+  var s=students.filter(function(x){return x.name.split("(")[0].normalize("NFC").toLowerCase()===id.toLowerCase()})[0];
+  if(!s){alert2b("없는 아이디예요. 등록된 아이디: "+students.map(function(x){return x.name.split("(")[0]}).join(", "));return}
+  id=s.name.split("(")[0];
   if(pw.length<4){alert2b("비밀번호는 4글자 이상으로 써 주세요.");return}
-  var h=await hashPw(pw,s.id);
+  var h=hashPw(pw,s.id),note="";
   if(!s.pwh){
-    if(!pend||pend.id!==id||pend.pw!==pw){pend={id:id,pw:pw};alert2b("처음이에요! 이 비밀번호로 정할까요? 같은 비밀번호로 로그인을 한 번 더 눌러 주세요.");return}
-    try{await db.doc("students/"+s.id).update({pwh:h})}catch(e){alert2b("저장에 실패했어요. 다시 해 주세요.");return}
-    pend=null;
-  }else if(s.pwh!==h){alert2b("아이디나 비밀번호가 틀렸어요.");return}
-  loginId=id;try{localStorage.setItem("lid",id)}catch(e){}$("lpw").value="";alert2b("");showLogin();vdraw();
+    try{await db.doc("students/"+s.id).update({pwh:h})}catch(e){alert2b("비밀번호 저장에 실패했어요: "+(e&&e.message?e.message:e));return}
+    note="비밀번호가 정해졌어요! 다음부터 이 비밀번호로 로그인해요.";
+  }else if(s.pwh!==h){alert2b("비밀번호가 틀렸어요.");return}
+  loginId=id;try{localStorage.setItem("lid",id)}catch(e){}$("lpw").value="";showLogin();vdraw();alert2b(note);
+  if(window.TEACHER_ID&&id===TEACHER_ID){isOwner=true;render();settle()}
 }
-function doLogout(){if(site)exitHosp();loginId=null;try{localStorage.removeItem("lid")}catch(e){}showLogin()}
+function doLogout(){if(site)exitHosp();loginId=null;try{localStorage.removeItem("lid")}catch(e){}
+  if(window.TEACHER_ID&&isOwner){isOwner=false;render()}
+  showLogin()}
 function alert2b(t){$("lm").textContent=t}
 function award(){
   if(!db)return;var s=who();if(!s)return;
@@ -225,6 +270,7 @@ function toggleVillage(){
   $("vbtn").textContent=open?"🏠 점수판으로":"🏘 마을 들어가기";
   if(open){restoreLogin();vdraw()}
 }
+$("lpw").addEventListener("keydown",function(e){if(e.key==="Enter")doLogin()});
 document.addEventListener("keydown",function(e){
   if($("village").classList.contains("hide")||e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;
   var m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
@@ -236,6 +282,7 @@ document.addEventListener("keydown",function(e){
     db=await claude.use("db");
   }catch(e){db=null}
   if(!db){render();return}
+  restoreLogin();
   db.collection("students").onSnapshot(function(s){students=s.docs.map(function(d){return Object.assign({id:d.id},d.data())});gotS=true;render();settle()});
   db.doc("meta/cfg").onSnapshot(function(s){cfg=Object.assign({shop:[]},s.data()||{});gotC=true;render();settle()});
 })();
